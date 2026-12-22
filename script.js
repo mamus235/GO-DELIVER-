@@ -1,7 +1,8 @@
  
-// =====================================
-// GO DELIVER - MAIN APPLICATION SCRIPT
-// =====================================
+/* =========================================
+   GO DELIVER - COMPLETE FRONTEND SCRIPT
+   Booking + Tracking + Admin + Rider System
+========================================= */
 
 const SUPABASE_URL = "https://rtpdfjtxvhkubnqujtrz.supabase.co";
 const SUPABASE_KEY = "sb_publishable_4hrMWJo8wnDVr60Us8xpJQ_ks5HR0tP";
@@ -11,27 +12,27 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const bookingForm = document.getElementById("bookingForm");
 const estimate = document.getElementById("estimate");
 
-// Safe display of database values
+// Safe HTML display
 function safe(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
     '"': "&quot;",
     "'": "&#039;"
-  })[char]);
+  })[c]);
 }
 
-// Generate a customer booking reference
+// Generate booking reference
 function generateReference() {
   const date = new Date().toISOString().slice(2, 10).replace(/-/g, "");
   const random = Math.random().toString(36).substring(2, 6).toUpperCase();
-  return `GD-${date}-${random}`;
+  return "GD-" + date + "-" + random;
 }
 
-// =====================================
-// CUSTOMER BOOKING
-// =====================================
+/* =========================================
+   CUSTOMER BOOKING
+========================================= */
 
 if (bookingForm && estimate) {
   bookingForm.addEventListener("submit", async function(event) {
@@ -57,17 +58,15 @@ if (bookingForm && estimate) {
 
     estimate.textContent = "Submitting your booking...";
 
-    const { error } = await db
-      .from("delivery_bookings")
-      .insert([{
-        booking_reference: bookingReference,
-        pickup_address: pickup,
-        destination_address: destination,
-        package_type: packageType,
-        customer_phone: phone,
-        estimated_price: price,
-        status: "Pending"
-      }]);
+    const { error } = await db.from("delivery_bookings").insert([{
+      booking_reference: bookingReference,
+      pickup_address: pickup,
+      destination_address: destination,
+      package_type: packageType,
+      customer_phone: phone,
+      estimated_price: price,
+      status: "Pending"
+    }]);
 
     if (error) {
       console.error(error);
@@ -75,28 +74,28 @@ if (bookingForm && estimate) {
       return;
     }
 
-    estimate.innerHTML =
-      `<strong>Booking successful!</strong><br>
-      Your booking reference is:
-      <strong>${safe(bookingReference)}</strong><br>
+    estimate.innerHTML = `
+      <strong>Booking successful!</strong><br>
+      Booking reference: <strong>${safe(bookingReference)}</strong><br>
       Estimated price: ₦${price.toLocaleString()}<br>
-      Save your reference to track your delivery.`;
+      Save your reference to track your delivery.
+    `;
 
     bookingForm.reset();
   });
 }
 
-// =====================================
-// ADD TRACKING AND ADMIN SECTIONS
-// =====================================
+/* =========================================
+   ADD TRACKING AND ADMIN SECTIONS
+========================================= */
 
-const featuresSection = document.querySelector(".features");
+const features = document.querySelector(".features");
 
-if (featuresSection && !document.getElementById("trackingSection")) {
-  featuresSection.insertAdjacentHTML("beforebegin", `
+if (features && !document.getElementById("trackingSection")) {
+  features.insertAdjacentHTML("beforebegin", `
     <section class="section" id="trackingSection">
       <div class="section-heading">
-        <p class="eyebrow">ORDER UPDATES</p>
+        <p class="eyebrow">DELIVERY UPDATES</p>
         <h2>Track your delivery</h2>
         <p>Enter your booking reference and phone number.</p>
       </div>
@@ -106,9 +105,9 @@ if (featuresSection && !document.getElementById("trackingSection")) {
           <input id="trackReference" required placeholder="GD-YYMMDD-XXXX">
         </label>
         <label>Phone number
-          <input id="trackPhone" type="tel" required placeholder="Your booking phone number">
+          <input id="trackPhone" type="tel" required placeholder="Booking phone number">
         </label>
-        <button class="button" type="submit">Track delivery →</button>
+        <button class="button" type="submit">Track Delivery →</button>
       </form>
       <div id="trackResult" class="estimate" aria-live="polite"></div>
     </section>
@@ -116,34 +115,67 @@ if (featuresSection && !document.getElementById("trackingSection")) {
     <section class="section" id="adminSection">
       <div class="section-heading">
         <p class="eyebrow">GO DELIVER MANAGEMENT</p>
-        <h2>Admin dashboard</h2>
+        <h2>Admin Login</h2>
         <p>Authorized administrators only.</p>
       </div>
 
       <form id="adminLoginForm" class="booking-form">
-        <label>Admin email
-          <input id="adminEmail" type="email" required placeholder="Admin email">
+        <label>Email
+          <input id="adminEmail" type="email" required>
         </label>
         <label>Password
-          <input id="adminPassword" type="password" required placeholder="Admin password">
+          <input id="adminPassword" type="password" required>
         </label>
-        <button class="button" type="submit">Admin login →</button>
+        <button class="button" type="submit">Admin Login →</button>
       </form>
 
       <div id="adminMessage" class="estimate" aria-live="polite"></div>
+
       <div id="adminDashboard" style="display:none">
-        <button id="adminLogout" class="button" type="button">Log out</button>
-        <h3>Delivery bookings</h3>
-        <button id="refreshBookings" class="button" type="button">Refresh bookings</button>
+        <button id="adminLogout" class="button" type="button">Log Out</button>
+
+        <h2>Delivery Dashboard</h2>
+        <div id="dashboardStats"></div>
+
+        <button id="refreshBookings" class="button" type="button">
+          Refresh Bookings
+        </button>
+
         <div id="bookingList"></div>
+
+        <hr>
+        <h2>Rider Management</h2>
+
+        <form id="riderForm" class="booking-form">
+          <label>Rider full name
+            <input id="riderName" required>
+          </label>
+          <label>Phone number
+            <input id="riderPhone" type="tel" required>
+          </label>
+          <label>Vehicle type
+            <select id="riderVehicle">
+              <option>Motorcycle</option>
+              <option>Car</option>
+              <option>Van</option>
+            </select>
+          </label>
+          <button class="button" type="submit">Register Rider</button>
+        </form>
+
+        <div id="riderMessage" class="estimate"></div>
+        <button id="refreshRiders" class="button" type="button">
+          Refresh Riders
+        </button>
+        <div id="riderList"></div>
       </div>
     </section>
   `);
 }
 
-// =====================================
-// CUSTOMER ORDER TRACKING
-// =====================================
+/* =========================================
+   CUSTOMER TRACKING
+========================================= */
 
 const trackingForm = document.getElementById("trackingForm");
 
@@ -151,11 +183,13 @@ if (trackingForm) {
   trackingForm.addEventListener("submit", async function(event) {
     event.preventDefault();
 
-    const reference = document.getElementById("trackReference").value.trim().toUpperCase();
+    const reference = document.getElementById("trackReference")
+      .value.trim().toUpperCase();
+
     const phone = document.getElementById("trackPhone").value.trim();
     const result = document.getElementById("trackResult");
 
-    result.textContent = "Searching for your delivery...";
+    result.textContent = "Searching for delivery...";
 
     const { data, error } = await db.rpc("track_delivery", {
       p_order_reference: reference,
@@ -164,43 +198,44 @@ if (trackingForm) {
 
     if (error) {
       console.error(error);
-      result.textContent = "Tracking failed. Please try again.";
+      result.textContent = "Tracking error. Please try again.";
       return;
     }
 
     if (!data || data.length === 0) {
-      result.textContent = "No matching booking found. Check your reference and phone number.";
+      result.textContent = "No booking found. Check your reference and phone.";
       return;
     }
 
     const order = data[0];
 
     result.innerHTML = `
-      <h3>Delivery information</h3>
+      <h3>Delivery Details</h3>
       <p><strong>Reference:</strong> ${safe(order.booking_reference)}</p>
       <p><strong>Pickup:</strong> ${safe(order.pickup_address)}</p>
       <p><strong>Destination:</strong> ${safe(order.destination_address)}</p>
       <p><strong>Package:</strong> ${safe(order.package_type)}</p>
-      <p><strong>Estimated price:</strong> ₦${Number(order.estimated_price).toLocaleString()}</p>
+      <p><strong>Price:</strong> ₦${Number(order.estimated_price).toLocaleString()}</p>
       <p><strong>Status:</strong> ${safe(order.delivery_status)}</p>
-      <p><strong>Booking date:</strong> ${safe(new Date(order.booking_date).toLocaleString())}</p>
+      <p><strong>Date:</strong> ${safe(new Date(order.booking_date).toLocaleString())}</p>
     `;
   });
 }
 
-// =====================================
-// ADMIN LOGIN
-// =====================================
+/* =========================================
+   ADMIN LOGIN
+========================================= */
 
 const adminLoginForm = document.getElementById("adminLoginForm");
 const adminMessage = document.getElementById("adminMessage");
 const adminDashboard = document.getElementById("adminDashboard");
-const bookingList = document.getElementById("bookingList");
 
-async function showAdminDashboard() {
+async function adminLogin() {
   adminDashboard.style.display = "block";
-  adminMessage.textContent = "Admin logged in successfully.";
+  adminMessage.textContent = "Admin login successful.";
+
   await loadBookings();
+  await loadRiders();
 }
 
 if (adminLoginForm) {
@@ -218,22 +253,26 @@ if (adminLoginForm) {
     });
 
     if (error) {
-      console.error(error);
       adminMessage.textContent = "Login failed: " + error.message;
       return;
     }
 
     adminLoginForm.reset();
-    await showAdminDashboard();
+    await adminLogin();
   });
 }
 
-// =====================================
-// LOAD BOOKINGS FOR ADMIN
-// =====================================
+/* =========================================
+   ADMIN BOOKING DASHBOARD
+========================================= */
 
 async function loadBookings() {
-  bookingList.textContent = "Loading bookings...";
+  const list = document.getElementById("bookingList");
+  const stats = document.getElementById("dashboardStats");
+
+  if (!list) return;
+
+  list.textContent = "Loading bookings...";
 
   const { data, error } = await db
     .from("delivery_bookings")
@@ -241,33 +280,43 @@ async function loadBookings() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    console.error(error);
-    bookingList.textContent = "Could not load bookings: " + error.message;
+    list.textContent = "Unable to load bookings: " + error.message;
     return;
   }
 
-  if (!data || data.length === 0) {
-    bookingList.textContent = "No bookings yet.";
+  const orders = data || [];
+
+  stats.innerHTML = `
+    <p>Total bookings: <strong>${orders.length}</strong></p>
+    <p>Pending: <strong>${orders.filter(o => o.status === "Pending").length}</strong></p>
+    <p>In transit: <strong>${orders.filter(o => o.status === "In Transit").length}</strong></p>
+    <p>Delivered: <strong>${orders.filter(o => o.status === "Delivered").length}</strong></p>
+  `;
+
+  if (!orders.length) {
+    list.textContent = "No bookings found.";
     return;
   }
 
-  bookingList.innerHTML = data.map(order => `
-    <article style="border:1px solid #ddd;padding:15px;margin:12px 0;border-radius:10px">
+  list.innerHTML = orders.map(order => `
+    <article style="border:1px solid #ddd;padding:14px;margin:12px 0;border-radius:10px">
       <h3>${safe(order.booking_reference || order.id)}</h3>
-      <p><strong>Pickup:</strong> ${safe(order.pickup_address)}</p>
-      <p><strong>Destination:</strong> ${safe(order.destination_address)}</p>
-      <p><strong>Package:</strong> ${safe(order.package_type)}</p>
-      <p><strong>Phone:</strong> ${safe(order.customer_phone)}</p>
-      <p><strong>Price:</strong> ₦${Number(order.estimated_price).toLocaleString()}</p>
-      <label>Delivery status
+      <p>Pickup: ${safe(order.pickup_address)}</p>
+      <p>Destination: ${safe(order.destination_address)}</p>
+      <p>Package: ${safe(order.package_type)}</p>
+      <p>Phone: ${safe(order.customer_phone)}</p>
+      <p>Price: ₦${Number(order.estimated_price).toLocaleString()}</p>
+
+      <label>Status
         <select class="statusSelect" data-id="${safe(order.id)}">
-          ${["Pending", "Confirmed", "Picked Up", "In Transit", "Delivered", "Cancelled"].map(status =>
+          ${["Pending","Confirmed","Picked Up","In Transit","Delivered","Cancelled"].map(status =>
             `<option value="${status}" ${order.status === status ? "selected" : ""}>${status}</option>`
           ).join("")}
         </select>
       </label>
+
       <button class="button updateStatus" data-id="${safe(order.id)}" type="button">
-        Update status
+        Update Status
       </button>
     </article>
   `).join("");
@@ -288,54 +337,27 @@ async function loadBookings() {
         .eq("id", id);
 
       if (error) {
-        alert("Update failed: " + error.message);
+        alert("Status update failed: " + error.message);
       } else {
-        alert("Delivery status updated.");
+        alert("Status updated successfully.");
         await loadBookings();
       }
 
       button.disabled = false;
-      button.textContent = "Update status";
+      button.textContent = "Update Status";
     });
   });
 }
 
-// =====================================
-// ADMIN LOGOUT AND REFRESH
-// =====================================
-
-document.getElementById("adminLogout")?.addEventListener("click", async function() {
-  const { error } = await db.auth.signOut();
-
-  if (error) {
-    adminMessage.textContent = error.message;
-    return;
-  }
-
-  adminDashboard.style.display = "none";
-  adminMessage.textContent = "You have logged out.";
-});
-
-document.getElementById("refreshBookings")?.addEventListener("click", loadBookings);
-
-// Restore an existing admin session
-(async function checkAdminSession() {
-  const { data } = await db.auth.getSession();
-
-  if (data.session && adminDashboard) {
-    await showAdminDashboard();
-  }
-})();
-
-/* =====================================
-   GO DELIVER RIDER MANAGEMENT
-===================================== */
+/* =========================================
+   RIDER REGISTRATION AND MANAGEMENT
+========================================= */
 
 async function loadRiders() {
-  const riderList = document.getElementById("riderList");
-  if (!riderList) return;
+  const list = document.getElementById("riderList");
+  if (!list) return;
 
-  riderList.innerHTML = "Loading riders...";
+  list.textContent = "Loading riders...";
 
   const { data, error } = await db
     .from("delivery_riders")
@@ -343,17 +365,19 @@ async function loadRiders() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    riderList.textContent = "Unable to load riders: " + error.message;
+    list.textContent = "Unable to load riders: " + error.message;
     return;
   }
 
-  if (!data || data.length === 0) {
-    riderList.textContent = "No riders registered yet.";
+  const riders = data || [];
+
+  if (!riders.length) {
+    list.textContent = "No riders registered yet.";
     return;
   }
 
-  riderList.innerHTML = data.map(rider => `
-    <div style="border:1px solid #ddd;padding:12px;margin:10px 0;border-radius:8px">
+  list.innerHTML = riders.map(rider => `
+    <article style="border:1px solid #ddd;padding:14px;margin:12px 0;border-radius:10px">
       <h3>${safe(rider.full_name)}</h3>
       <p>Phone: ${safe(rider.phone)}</p>
       <p>Vehicle: ${safe(rider.vehicle_type)}</p>
@@ -361,7 +385,7 @@ async function loadRiders() {
       <button class="riderStatusBtn" data-id="${safe(rider.id)}" data-status="${safe(rider.status)}">
         ${rider.status === "Available" ? "Mark Busy" : "Mark Available"}
       </button>
-    </div>
+    </article>
   `).join("");
 
   document.querySelectorAll(".riderStatusBtn").forEach(button => {
@@ -374,7 +398,7 @@ async function loadRiders() {
         .eq("id", button.dataset.id);
 
       if (error) {
-        alert("Status update failed: " + error.message);
+        alert("Rider update failed: " + error.message);
         return;
       }
 
@@ -383,49 +407,17 @@ async function loadRiders() {
   });
 }
 
-function setupRiderManagement() {
-  const adminDashboard = document.getElementById("adminDashboard");
-  if (!adminDashboard || document.getElementById("riderManagement")) return;
+const riderForm = document.getElementById("riderForm");
 
-  adminDashboard.insertAdjacentHTML("beforeend", `
-    <section id="riderManagement" style="margin-top:25px">
-      <h2>🚚 Rider Management</h2>
-
-      <form id="riderForm" class="booking-form">
-        <label>Rider full name
-          <input id="riderName" required placeholder="Full name">
-        </label>
-
-        <label>Phone number
-          <input id="riderPhone" type="tel" required placeholder="Rider phone">
-        </label>
-
-        <label>Vehicle type
-          <select id="riderVehicle" required>
-            <option value="Motorcycle">Motorcycle</option>
-            <option value="Car">Car</option>
-            <option value="Van">Van</option>
-          </select>
-        </label>
-
-        <button class="button" type="submit">Register Rider</button>
-      </form>
-
-      <div id="riderMessage"></div>
-
-      <h3>Registered Riders</h3>
-      <button id="refreshRiders" type="button" class="button">Refresh Riders</button>
-      <div id="riderList"></div>
-    </section>
-  `);
-
-  document.getElementById("riderForm").addEventListener("submit", async function(event) {
+if (riderForm) {
+  riderForm.addEventListener("submit", async function(event) {
     event.preventDefault();
+
+    const message = document.getElementById("riderMessage");
 
     const name = document.getElementById("riderName").value.trim();
     const phone = document.getElementById("riderPhone").value.trim();
     const vehicle = document.getElementById("riderVehicle").value;
-    const message = document.getElementById("riderMessage");
 
     message.textContent = "Registering rider...";
 
@@ -442,24 +434,40 @@ function setupRiderManagement() {
     }
 
     message.textContent = "Rider registered successfully!";
-    this.reset();
+    riderForm.reset();
+
     await loadRiders();
   });
-
-  document.getElementById("refreshRiders").addEventListener("click", loadRiders);
 }
 
-const riderObserver = new MutationObserver(() => {
-  const dashboard = document.getElementById("adminDashboard");
+/* =========================================
+   ADMIN REFRESH AND LOGOUT
+========================================= */
 
-  if (dashboard && dashboard.style.display !== "none") {
-    setupRiderManagement();
+document.getElementById("refreshBookings")
+  ?.addEventListener("click", loadBookings);
+
+document.getElementById("refreshRiders")
+  ?.addEventListener("click", loadRiders);
+
+document.getElementById("adminLogout")
+  ?.addEventListener("click", async function() {
+    const { error } = await db.auth.signOut();
+
+    if (error) {
+      adminMessage.textContent = error.message;
+      return;
+    }
+
+    adminDashboard.style.display = "none";
+    adminMessage.textContent = "You have logged out.";
+  });
+
+// Restore existing admin session
+(async function() {
+  const { data } = await db.auth.getSession();
+
+  if (data.session && adminDashboard) {
+    await adminLogin();
   }
-});
-
-riderObserver.observe(document.body, {
-  childList: true,
-  subtree: true,
-  attributes: true,
-  attributeFilter: ["style"]
-});
+})();
