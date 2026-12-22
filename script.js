@@ -164,3 +164,40 @@ document.addEventListener("DOMContentLoaded", function () {
     ordersList.innerHTML = "";
   };
 });
+
+  document.getElementById("trackBtn").onclick = async function () {
+    const orderId = document.getElementById("trackOrderId").value.trim();
+    const phone = document.getElementById("trackPhone").value.trim();
+    const result = document.getElementById("trackResult");
+
+    if (!orderId || !phone) {
+      result.textContent = "Please enter your order ID and phone number.";
+      return;
+    }
+
+    result.textContent = "Checking your delivery...";
+
+    const { data, error } = await db.rpc("track_delivery", {
+      p_order_id: orderId,
+      p_customer_phone: phone
+    });
+
+    if (error) {
+      result.textContent = "Tracking error: " + error.message;
+      return;
+    }
+
+    if (!data || data.length === 0) {
+      result.textContent = "Order not found. Check your order ID and phone number.";
+      return;
+    }
+
+    const order = data[0];
+
+    result.textContent =
+      "Order status: " + order.delivery_status +
+      " | Pickup: " + order.pickup_address +
+      " | Destination: " + order.destination_address +
+      " | Package: " + order.package_type +
+      " | Estimated fee: ₦" + order.estimated_price;
+  };
