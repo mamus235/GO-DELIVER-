@@ -326,3 +326,140 @@ document.getElementById("refreshBookings")?.addEventListener("click", loadBookin
     await showAdminDashboard();
   }
 })();
+
+/* =====================================
+   GO DELIVER RIDER MANAGEMENT
+===================================== */
+
+async function loadRiders() {
+  const riderList = document.getElementById("riderList");
+  if (!riderList) return;
+
+  riderList.innerHTML = "Loading riders...";
+
+  const { data, error } = await db
+    .from("delivery_riders")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    riderList.textContent = "Unable to load riders: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    riderList.textContent = "No riders registered yet.";
+    return;
+  }
+
+  riderList.innerHTML = data.map(rider => `
+    <div style="border:1px solid #ddd;padding:12px;margin:10px 0;border-radius:8px">
+      <h3>${safe(rider.full_name)}</h3>
+      <p>Phone: ${safe(rider.phone)}</p>
+      <p>Vehicle: ${safe(rider.vehicle_type)}</p>
+      <p>Status: ${safe(rider.status)}</p>
+      <button class="riderStatusBtn" data-id="${safe(rider.id)}" data-status="${safe(rider.status)}">
+        ${rider.status === "Available" ? "Mark Busy" : "Mark Available"}
+      </button>
+    </div>
+  `).join("");
+
+  document.querySelectorAll(".riderStatusBtn").forEach(button => {
+    button.addEventListener("click", async function() {
+      const newStatus = button.dataset.status === "Available" ? "Busy" : "Available";
+
+      const { error } = await db
+        .from("delivery_riders")
+        .update({ status: newStatus })
+        .eq("id", button.dataset.id);
+
+      if (error) {
+        alert("Status update failed: " + error.message);
+        return;
+      }
+
+      await loadRiders();
+    });
+  });
+}
+
+function setupRiderManagement() {
+  const adminDashboard = document.getElementById("adminDashboard");
+  if (!adminDashboard || document.getElementById("riderManagement")) return;
+
+  adminDashboard.insertAdjacentHTML("beforeend", `
+    <section id="riderManagement" style="margin-top:25px">
+      <h2>🚚 Rider Management</h2>
+
+      <form id="riderForm" class="booking-form">
+        <label>Rider full name
+          <input id="riderName" required placeholder="Full name">
+        </label>
+
+        <label>Phone number
+          <input id="riderPhone" type="tel" required placeholder="Rider phone">
+        </label>
+
+        <label>Vehicle type
+          <select id="riderVehicle" required>
+            <option value="Motorcycle">Motorcycle</option>
+            <option value="Car">Car</option>
+            <option value="Van">Van</option>
+          </select>
+        </label>
+
+        <button class="button" type="submit">Register Rider</button>
+      </form>
+
+      <div id="riderMessage"></div>
+
+      <h3>Registered Riders</h3>
+      <button id="refreshRiders" type="button" class="button">Refresh Riders</button>
+      <div id="riderList"></div>
+    </section>
+  `);
+
+  document.getElementById("riderForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const name = document.getElementById("riderName").value.trim();
+    const phone = document.getElementById("riderPhone").value.trim();
+    const vehicle = document.getElementById("riderVehicle").value;
+    const message = document.getElementById("riderMessage");
+
+    message.textContent = "Registering rider...";
+
+    const { error } = await db.from("delivery_riders").insert([{
+      full_name: name,
+      phone: phone,
+      vehicle_type: vehicle,
+      status: "Available"
+    }]);
+
+    if (error) {
+      message.textContent = "Registration failed: " + error.message;
+      return;
+    }
+
+    message.textContent = "Rider registered successfully!";
+    this.reset();
+    await loadRiders();
+  });
+
+  document.getElementById("refreshRiders").addEventListener("click", loadRiders);
+}
+
+const riderObserver = new MutationObserver(() => {
+  const dashboard = document.getElementById("adminDashboard");
+
+  if (dashboard && dashboard.style.display !== "none") {
+    setupRiderManagement();
+  }
+});
+
+riderObserver.observe(document.body, {
+  childList: true,
+  subtree: true,
+  attributes: true,
+  attributeFilter: ["style"]
+});
