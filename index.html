@@ -17,6 +17,203 @@
     <a class="header-cta" href="#booking">Book a delivery</a>
   </header>
 
+<section class="section" id="adminArea">
+  <div class="section-heading">
+    <p class="eyebrow">PRIVATE MANAGEMENT</p>
+    <h2>Go Deliver Admin</h2>
+    <p>Manage delivery requests.</p>
+  </div>
+
+  <div class="booking-form" id="adminLogin">
+    <label>Admin email
+      <input type="email" id="adminEmail" placeholder="Your admin email">
+    </label>
+
+    <label>Admin password
+      <input type="password" id="adminPassword" placeholder="Your password">
+    </label>
+
+    <button class="button" id="adminLoginBtn" type="button">
+      Admin Login
+    </button>
+
+    <div id="adminMessage" class="estimate"></div>
+  </div>
+
+  <div id="adminDashboard" style="display:none">
+    <button class="button" id="refreshOrders" type="button">
+      Refresh Orders
+    </button>
+
+    <button class="button" id="adminLogout" type="button">
+      Logout
+    </button>
+
+    <div id="ordersList"></div>
+  </div>
+</section>
+</escape>
+
+## Step 2 — Replace `script.js`
+
+Open [Go Deliver script.js editor](https://github.com/mamus235/GO-DELIVER-/edit/main/script.js).
+
+Delete the old contents and paste this full script:
+
+<CodeBlock language="javascript" editable>
+document.addEventListener("DOMContentLoaded", function () {
+  const SUPABASE_URL = "https://rtpdfjtxvhkubnqujtrz.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_4hrMWJo8wnDVr60Us8xpJQ_ks5HR0tP";
+
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const bookingForm = document.getElementById("bookingForm");
+  const estimate = document.getElementById("estimate");
+
+  bookingForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+
+    const pickup = document.getElementById("pickup").value.trim();
+    const destination = document.getElementById("destination").value.trim();
+    const packageType = document.getElementById("packageType").value;
+    const phone = document.getElementById("phone").value.trim();
+
+    if (!pickup || !destination || !phone) {
+      estimate.textContent = "Please complete all fields.";
+      return;
+    }
+
+    let price = 2000;
+    if (packageType === "Small parcel") price = 2500;
+    if (packageType === "Medium parcel") price = 3500;
+    if (packageType === "Food / groceries") price = 3000;
+
+    estimate.textContent = "Submitting booking...";
+
+    const { error } = await db.from("delivery_bookings").insert({
+      pickup_address: pickup,
+      destination_address: destination,
+      package_type: packageType,
+      customer_phone: phone,
+      estimated_price: price,
+      status: "Pending"
+    });
+
+    if (error) {
+      estimate.textContent = "Booking failed: " + error.message;
+      return;
+    }
+
+    estimate.textContent =
+      "Booking received! Estimated fee: ₦" + price.toLocaleString("en-NG") +
+      ". Status: Pending confirmation.";
+
+    bookingForm.reset();
+  });
+
+  const loginBtn = document.getElementById("adminLoginBtn");
+  const adminMessage = document.getElementById("adminMessage");
+  const dashboard = document.getElementById("adminDashboard");
+  const loginArea = document.getElementById("adminLogin");
+  const ordersList = document.getElementById("ordersList");
+
+  loginBtn.addEventListener("click", async function () {
+    const email = document.getElementById("adminEmail").value.trim();
+    const password = document.getElementById("adminPassword").value;
+
+    adminMessage.textContent = "Logging in...";
+
+    const { error } = await db.auth.signInWithPassword({ email, password });
+
+    if (error) {
+      adminMessage.textContent = "Login failed: " + error.message;
+      return;
+    }
+
+    loginArea.style.display = "none";
+    dashboard.style.display = "block";
+    loadOrders();
+  });
+
+  async function loadOrders() {
+    ordersList.textContent = "Loading orders...";
+
+    const { data, error } = await db
+      .from("delivery_bookings")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      ordersList.textContent = "Could not load orders: " + error.message;
+      return;
+    }
+
+    ordersList.innerHTML = "";
+
+    if (!data.length) {
+      ordersList.textContent = "No bookings found.";
+      return;
+    }
+
+    data.forEach(order => {
+      const card = document.createElement("article");
+      card.className = "order-card";
+      card.style.cssText =
+        "background:#202820;color:white;padding:18px;margin:15px 0;border-radius:12px;overflow-wrap:anywhere;";
+
+      const details = document.createElement("p");
+      details.textContent =
+        "Order: " + order.id +
+        " | Pickup: " + order.pickup_address +
+        " | Destination: " + order.destination_address +
+        " | Phone: " + order.customer_phone +
+        " | Package: " + order.package_type +
+        " | Fee: ₦" + order.estimated_price +
+        " | Status: " + order.status;
+
+      const select = document.createElement("select");
+      ["Pending", "Accepted", "Picked Up", "Delivered", "Cancelled"].forEach(status => {
+        const option = document.createElement("option");
+        option.value = status;
+        option.textContent = status;
+        if (status === order.status) option.selected = true;
+        select.appendChild(option);
+      });
+
+      const update = document.createElement("button");
+      update.textContent = "Update Status";
+      update.className = "button";
+      update.type = "button";
+
+      update.onclick = async function () {
+        const { error } = await db
+          .from("delivery_bookings")
+          .update({ status: select.value })
+          .eq("id", order.id);
+
+        if (error) {
+          alert("Update failed: " + error.message);
+        } else {
+          alert("Order updated!");
+          loadOrders();
+        }
+      };
+
+      card.append(details, select, update);
+      ordersList.appendChild(card);
+    });
+  }
+
+  document.getElementById("refreshOrders").onclick = loadOrders;
+
+  document.getElementById("adminLogout").onclick = async function () {
+    await db.auth.signOut();
+    dashboard.style.display = "none";
+    loginArea.style.display = "block";
+    ordersList.innerHTML = "";
+  };
+});
+
   <main>
     <section class="hero">
       <div class="hero-copy">
