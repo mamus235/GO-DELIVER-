@@ -1,0 +1,235 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GO DELIVER | Rider Dashboard</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      color: #172033;
+    }
+    header {
+      background: #071b35;
+      color: white;
+      padding: 22px;
+      text-align: center;
+    }
+    header h1 { margin: 0; color: #16d47b; }
+    main { max-width: 700px; margin: auto; padding: 20px; }
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 14px;
+      margin: 16px 0;
+      box-shadow: 0 3px 12px #00000010;
+    }
+    input, button, select {
+      width: 100%;
+      padding: 13px;
+      margin: 8px 0;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    input, select { border: 1px solid #ccd3dd; }
+    button {
+      background: #08a85e;
+      color: white;
+      border: none;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover { background: #07874d; }
+    .logout { background: #d93025; }
+    .order {
+      border: 1px solid #e0e5ec;
+      padding: 15px;
+      margin: 15px 0;
+      border-radius: 10px;
+    }
+    .status { color: #087f48; font-weight: bold; }
+    .hidden { display: none; }
+    a { color: #087f48; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>GO DELIVER</h1>
+  <p>Rider Dashboard</p>
+</header>
+
+<main>
+  <div class="card" id="loginCard">
+    <h2>Rider Login</h2>
+    <form id="loginForm">
+      <input type="email" id="email" placeholder="Rider email" required>
+      <input type="password" id="password" placeholder="Password" required>
+      <button type="submit">Login</button>
+    </form>
+    <p id="loginMessage"></p>
+  </div>
+
+  <div class="card hidden" id="dashboard">
+    <h2 id="welcome">Welcome Rider</h2>
+    <p id="profileInfo"></p>
+    <h3>My Assigned Deliveries</h3>
+    <div id="orders">Loading deliveries...</div>
+    <button id="refresh">Refresh Deliveries</button>
+    <button class="logout" id="logout">Logout</button>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://rtpdfjtxvhkubnqujtrz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_4hrMWJo8wnDVr60Us8xpJQ_ks5HR0tP";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const loginForm = document.getElementById("loginForm");
+const loginMessage = document.getElementById("loginMessage");
+const dashboard = document.getElementById("dashboard");
+const loginCard = document.getElementById("loginCard");
+const ordersDiv = document.getElementById("orders");
+
+let rider = null;
+
+function safe(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;",
+    '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+loginForm.addEventListener("submit", async e => {
+  e.preventDefault();
+
+  loginMessage.textContent = "Logging in...";
+
+  const { data, error } = await db.auth.signInWithPassword({
+    email: document.getElementById("email").value.trim(),
+    password: document.getElementById("password").value
+  });
+
+  if (error) {
+    loginMessage.textContent = "Login failed: " + error.message;
+    return;
+  }
+
+  const user = data.user;
+
+  const { data: profile, error: profileError } = await db
+    .from("delivery_riders")
+    .select("*")
+    .eq("auth_user_id", user.id)
+    .maybeSingle();
+
+  if (profileError || !profile) {
+    loginMessage.textContent = "This account is not linked to a rider profile.";
+    await db.auth.signOut();
+    return;
+  }
+
+  rider = profile;
+
+  loginCard.classList.add("hidden");
+  dashboard.classList.remove("hidden");
+
+  document.getElementById("welcome").textContent =
+    "Welcome, " + rider.full_name;
+
+  document.getElementById("profileInfo").textContent =
+    "Vehicle: " + rider.vehicle_type + " | Status: " + rider.status;
+
+  await loadMyOrders();
+});
+
+async function loadMyOrders() {
+  ordersDiv.textContent = "Loading deliveries...";
+
+  const { data, error } = await db
+    .from("delivery_bookings")
+    .select("*")
+    .eq("assigned_rider_id", rider.id)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    ordersDiv.textContent = "Unable to load deliveries: " + error.message;
+    return;
+  }
+
+  if (!data || !data.length) {
+    ordersDiv.textContent = "No deliveries assigned to you yet.";
+    return;
+  }
+
+  ordersDiv.innerHTML = data.map(order => `
+    <div class="order">
+      <h3>${safe(order.booking_reference)}</h3>
+      <p><strong>Pickup:</strong> ${safe(order.pickup_address)}</p>
+      <p><strong>Destination:</strong> ${safe(order.destination_address)}</p>
+      <p><strong>Package:</strong> ${safe(order.package_type)}</p>
+      <p><strong>Customer Phone:</strong>
+        <a href="tel:${safe(order.customer_phone)}">${safe(order.customer_phone)}</a>
+      </p>
+      <p><strong>Status:</strong> <span class="status">${safe(order.status)}</span></p>
+
+      <select class="statusSelect" data-id="${safe(order.id)}">
+        <option value="Confirmed">Confirmed</option>
+        <option value="In Transit">In Transit</option>
+        <option value="Delivered">Delivered</option>
+      </select>
+
+      <button class="updateBtn" data-id="${safe(order.id)}">
+        Update Delivery Status
+      </button>
+
+      <p class="message"></p>
+    </div>
+  `).join("");
+
+  document.querySelectorAll(".updateBtn").forEach(button => {
+    button.addEventListener("click", async () => {
+      const card = button.closest(".order");
+      const id = button.dataset.id;
+      const status = card.querySelector(".statusSelect").value;
+      const message = card.querySelector(".message");
+
+      message.textContent = "Updating...";
+
+      const { error } = await db
+        .from("delivery_bookings")
+        .update({ status })
+        .eq("id", id)
+        .eq("assigned_rider_id", rider.id);
+
+      if (error) {
+        message.textContent = "Update failed: " + error.message;
+        return;
+      }
+
+      message.textContent = "Delivery status updated!";
+      await loadMyOrders();
+    });
+  });
+}
+
+document.getElementById("refresh").addEventListener("click", loadMyOrders);
+
+document.getElementById("logout").addEventListener("click", async () => {
+  await db.auth.signOut();
+  rider = null;
+  dashboard.classList.add("hidden");
+  loginCard.classList.remove("hidden");
+  loginMessage.textContent = "Logged out successfully.";
+});
+
+</script>
+</body>
+</html>
