@@ -28,7 +28,36 @@ document.addEventListener("DOMContentLoaded", function () {
 
     estimate.textContent = "Submitting booking...";
 
-    const { error } = await db.from("delivery_bookings").insert({
+     
+const bookingReference =
+  "GD-" +
+  new Date().toISOString().slice(2, 10).replace(/-/g, "") +
+  "-" +
+  Math.random().toString(36).substring(2, 6).toUpperCase();
+
+const { error } = await db.from("delivery_bookings").insert({
+  booking_reference: bookingReference,
+  pickup_address: pickup,
+  destination_address: destination,
+  package_type: packageType,
+  customer_phone: phone,
+  estimated_price: price,
+  status: "Pending"
+});
+
+if (error) {
+  estimate.textContent = "Booking failed: " + error.message;
+  return;
+}
+
+estimate.textContent =
+  "Booking successful! Your reference is " +
+  bookingReference +
+  ". Save it to track your delivery.";
+
+bookingForm.reset();
+</escape>
+insert({
       pickup_address: pickup,
       destination_address: destination,
       package_type: packageType,
