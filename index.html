@@ -1,276 +1,289 @@
+ 
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GO DELIVER | Your Delivery. Our Priority.</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>GO DELIVER | Your Delivery. Our Priority.</title>
+
+<link rel="stylesheet" href="style.css">
+
+<style>
+.admin-section {
+  padding: 60px 20px;
+  background: #f5f8f2;
+}
+
+.admin-section .booking-form {
+  max-width: 550px;
+  margin: auto;
+}
+
+#adminDashboard {
+  display: none;
+  max-width: 1000px;
+  margin: 30px auto;
+}
+
+.admin-order {
+  background: #111811;
+  color: white;
+  border-radius: 12px;
+  padding: 20px;
+  margin: 20px 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-order h3 {
+  color: #b6ff32;
+}
+
+.admin-order select {
+  width: 100%;
+  padding: 12px;
+  margin: 10px 0;
+}
+
+.admin-order button,
+.admin-section button {
+  cursor: pointer;
+}
+
+.admin-message {
+  margin-top: 15px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+</style>
+
 </head>
+
 <body>
-  <header class="site-header">
-    <a class="logo" href="#">GO<span>DELIVER</span></a>
-    <nav>
-      <a href="#how">How it works</a>
-      <a href="#riders">Become a rider</a>
-      <a href="#business">Business</a>
-    </nav>
-    <a class="header-cta" href="#booking">Book a delivery</a>
-  </header>
 
-<section class="section" id="adminArea">
-  <div class="section-heading">
-    <p class="eyebrow">PRIVATE MANAGEMENT</p>
-    <h2>Go Deliver Admin</h2>
-    <p>Manage delivery requests.</p>
-  </div>
+<header class="site-header">
 
-  <div class="booking-form" id="adminLogin">
-    <label>Admin email
-      <input type="email" id="adminEmail" placeholder="Your admin email">
-    </label>
+<a class="logo" href="#">GO<span>DELIVER</span></a>
 
-    <label>Admin password
-      <input type="password" id="adminPassword" placeholder="Your password">
-    </label>
+<nav>
+<a href="#how">How it works</a>
+<a href="#riders">Become a rider</a>
+<a href="#business">Business</a>
+</nav>
 
-    <button class="button" id="adminLoginBtn" type="button">
-      Admin Login
-    </button>
+<a class="header-cta" href="#booking">Book a delivery</a>
 
-    <div id="adminMessage" class="estimate"></div>
-  </div>
+</header>
 
-  <div id="adminDashboard" style="display:none">
-    <button class="button" id="refreshOrders" type="button">
-      Refresh Orders
-    </button>
+<main>
 
-    <button class="button" id="adminLogout" type="button">
-      Logout
-    </button>
+<section class="hero">
 
-    <div id="ordersList"></div>
-  </div>
+<div class="hero-copy">
+
+<p class="eyebrow">FAST • SIMPLE • RELIABLE</p>
+
+<h1>Your delivery.<br><span>Our priority.</span></h1>
+
+<p>Move packages across town with trusted delivery partners. Book a rider in minutes.</p>
+
+<a class="button" href="#booking">Book a delivery <span>→</span></a>
+
+<p class="small-note">Serving our launch locations in Nigeria. More cities coming soon.</p>
+
+</div>
+
+<div class="hero-card">
+
+<div class="card-top">
+<span class="status-dot"></span>
+Delivery made easy
+</div>
+
+<div class="route">
+
+<div class="route-point">
+<span class="pin pickup"></span>
+<div><small>PICKUP</small><strong>Your location</strong></div>
+</div>
+
+<div class="route-line"></div>
+
+<div class="route-point">
+<span class="pin drop"></span>
+<div><small>DROP-OFF</small><strong>Destination</strong></div>
+</div>
+
+</div>
+
+<div class="delivery-summary">
+<span>Estimated delivery</span>
+<strong>Quick & convenient</strong>
+</div>
+
+<div class="green-strip">Your parcel is in good hands.</div>
+
+</div>
+
 </section>
-</escape>
 
-## Step 2 — Replace `script.js`
+<section class="booking section" id="booking">
 
-Open [Go Deliver script.js editor](https://github.com/mamus235/GO-DELIVER-/edit/main/script.js).
+<div class="section-heading">
+<p class="eyebrow">GET MOVING</p>
+<h2>Book your delivery</h2>
+<p>Enter your trip details to request a delivery booking.</p>
+</div>
 
-Delete the old contents and paste this full script:
+<form id="bookingForm" class="booking-form">
 
-<CodeBlock language="javascript" editable>
-document.addEventListener("DOMContentLoaded", function () {
-  const SUPABASE_URL = "https://rtpdfjtxvhkubnqujtrz.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_4hrMWJo8wnDVr60Us8xpJQ_ks5HR0tP";
+<label>Pickup address
+<input id="pickup" required placeholder="Where should we collect the parcel?">
+</label>
 
-  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+<label>Delivery address
+<input id="destination" required placeholder="Where are we taking it?">
+</label>
 
-  const bookingForm = document.getElementById("bookingForm");
-  const estimate = document.getElementById("estimate");
+<label>Package type
+<select id="packageType">
+<option>Document</option>
+<option>Small parcel</option>
+<option>Medium parcel</option>
+<option>Food / groceries</option>
+</select>
+</label>
 
-  bookingForm.addEventListener("submit", async function (event) {
-    event.preventDefault();
+<label>Phone number
+<input id="phone" required type="tel" placeholder="Your contact number">
+</label>
 
-    const pickup = document.getElementById("pickup").value.trim();
-    const destination = document.getElementById("destination").value.trim();
-    const packageType = document.getElementById("packageType").value;
-    const phone = document.getElementById("phone").value.trim();
+<button class="button" type="submit">Book Delivery →</button>
 
-    if (!pickup || !destination || !phone) {
-      estimate.textContent = "Please complete all fields.";
-      return;
-    }
+</form>
 
-    let price = 2000;
-    if (packageType === "Small parcel") price = 2500;
-    if (packageType === "Medium parcel") price = 3500;
-    if (packageType === "Food / groceries") price = 3000;
+<div id="estimate" class="estimate" aria-live="polite"></div>
 
-    estimate.textContent = "Submitting booking...";
+<p class="small-note">
+Booking requests are subject to confirmation. No live riders or payment processing yet.
+</p>
 
-    const { error } = await db.from("delivery_bookings").insert({
-      pickup_address: pickup,
-      destination_address: destination,
-      package_type: packageType,
-      customer_phone: phone,
-      estimated_price: price,
-      status: "Pending"
-    });
+</section>
 
-    if (error) {
-      estimate.textContent = "Booking failed: " + error.message;
-      return;
-    }
+<section class="features section" id="how">
 
-    estimate.textContent =
-      "Booking received! Estimated fee: ₦" + price.toLocaleString("en-NG") +
-      ". Status: Pending confirmation.";
+<div class="section-heading">
+<p class="eyebrow">THE GO DELIVER WAY</p>
+<h2>Delivery without the stress</h2>
+</div>
 
-    bookingForm.reset();
-  });
+<div class="feature-grid">
 
-  const loginBtn = document.getElementById("adminLoginBtn");
-  const adminMessage = document.getElementById("adminMessage");
-  const dashboard = document.getElementById("adminDashboard");
-  const loginArea = document.getElementById("adminLogin");
-  const ordersList = document.getElementById("ordersList");
+<article>
+<div class="feature-icon">01</div>
+<h3>Book in minutes</h3>
+<p>Share pickup and drop-off details in a simple booking form.</p>
+</article>
 
-  loginBtn.addEventListener("click", async function () {
-    const email = document.getElementById("adminEmail").value.trim();
-    const password = document.getElementById("adminPassword").value;
+<article>
+<div class="feature-icon">02</div>
+<h3>Get connected</h3>
+<p>Our platform aims to match requests with available delivery partners.</p>
+</article>
 
-    adminMessage.textContent = "Logging in...";
+<article>
+<div class="feature-icon">03</div>
+<h3>Send with confidence</h3>
+<p>Clear delivery details and confirmation help keep every order organized.</p>
+</article>
 
-    const { error } = await db.auth.signInWithPassword({ email, password });
+</div>
 
-    if (error) {
-      adminMessage.textContent = "Login failed: " + error.message;
-      return;
-    }
+</section>
 
-    loginArea.style.display = "none";
-    dashboard.style.display = "block";
-    loadOrders();
-  });
+<section class="join section" id="riders">
 
-  async function loadOrders() {
-    ordersList.textContent = "Loading orders...";
+<div>
+<p class="eyebrow">RIDE WITH US</p>
+<h2>Earn on the move.</h2>
+<p>Are you a delivery rider? Join our growing partner network as we launch in more locations.</p>
+</div>
 
-    const { data, error } = await db
-      .from("delivery_bookings")
-      .select("*")
-      .order("created_at", { ascending: false });
+<a class="button button-light" href="mailto:hello@godeliver.example?subject=Rider%20partnership">
+Become a rider →
+</a>
 
-    if (error) {
-      ordersList.textContent = "Could not load orders: " + error.message;
-      return;
-    }
+</section>
 
-    ordersList.innerHTML = "";
+<section class="business section" id="business">
 
-    if (!data.length) {
-      ordersList.textContent = "No bookings found.";
-      return;
-    }
+<p class="eyebrow">FOR BUSINESSES</p>
+<h2>Deliver more. Grow faster.</h2>
+<p>From online sellers to local shops, GO DELIVER aims to help businesses get orders to customers efficiently.</p>
 
-    data.forEach(order => {
-      const card = document.createElement("article");
-      card.className = "order-card";
-      card.style.cssText =
-        "background:#202820;color:white;padding:18px;margin:15px 0;border-radius:12px;overflow-wrap:anywhere;";
+<a class="text-link" href="mailto:hello@godeliver.example?subject=Business%20partnership">
+Talk to us about business delivery →
+</a>
 
-      const details = document.createElement("p");
-      details.textContent =
-        "Order: " + order.id +
-        " | Pickup: " + order.pickup_address +
-        " | Destination: " + order.destination_address +
-        " | Phone: " + order.customer_phone +
-        " | Package: " + order.package_type +
-        " | Fee: ₦" + order.estimated_price +
-        " | Status: " + order.status;
+</section>
 
-      const select = document.createElement("select");
-      ["Pending", "Accepted", "Picked Up", "Delivered", "Cancelled"].forEach(status => {
-        const option = document.createElement("option");
-        option.value = status;
-        option.textContent = status;
-        if (status === order.status) option.selected = true;
-        select.appendChild(option);
-      });
+<!-- ADMIN DASHBOARD -->
 
-      const update = document.createElement("button");
-      update.textContent = "Update Status";
-      update.className = "button";
-      update.type = "button";
+<section class="admin-section" id="adminArea">
 
-      update.onclick = async function () {
-        const { error } = await db
-          .from("delivery_bookings")
-          .update({ status: select.value })
-          .eq("id", order.id);
+<div class="section-heading">
+<p class="eyebrow">PRIVATE MANAGEMENT</p>
+<h2>Go Deliver Admin</h2>
+<p>Manage delivery requests.</p>
+</div>
 
-        if (error) {
-          alert("Update failed: " + error.message);
-        } else {
-          alert("Order updated!");
-          loadOrders();
-        }
-      };
+<div class="booking-form" id="adminLogin">
 
-      card.append(details, select, update);
-      ordersList.appendChild(card);
-    });
-  }
+<label>Admin email
+<input type="email" id="adminEmail" placeholder="Admin email">
+</label>
 
-  document.getElementById("refreshOrders").onclick = loadOrders;
+<label>Admin password
+<input type="password" id="adminPassword" placeholder="Admin password">
+</label>
 
-  document.getElementById("adminLogout").onclick = async function () {
-    await db.auth.signOut();
-    dashboard.style.display = "none";
-    loginArea.style.display = "block";
-    ordersList.innerHTML = "";
-  };
-});
+<button class="button" id="adminLoginBtn" type="button">
+Admin Login
+</button>
 
-  <main>
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="eyebrow">FAST • SIMPLE • RELIABLE</p>
-        <h1>Your delivery.<br><span>Our priority.</span></h1>
-        <p>Move packages across town with trusted delivery partners. Book a rider in minutes.</p>
-        <a class="button" href="#booking">Book a delivery <span>→</span></a>
-        <p class="small-note">Serving our launch locations in Nigeria. More cities coming soon.</p>
-      </div>
-      <div class="hero-card">
-        <div class="card-top"><span class="status-dot"></span> Delivery made easy</div>
-        <div class="route">
-          <div class="route-point"><span class="pin pickup"></span><div><small>PICKUP</small><strong>Your location</strong></div></div>
-          <div class="route-line"></div>
-          <div class="route-point"><span class="pin drop"></span><div><small>DROP-OFF</small><strong>Destination</strong></div></div>
-        </div>
-        <div class="delivery-summary"><span>Estimated delivery</span><strong>Quick & convenient</strong></div>
-        <div class="green-strip">Your parcel is in good hands.</div>
-      </div>
-    </section>
+<div id="adminMessage" class="admin-message"></div>
 
-    <section class="booking section" id="booking">
-      <div class="section-heading"><p class="eyebrow">GET MOVING</p><h2>Book your delivery</h2><p>Enter your trip details to request a delivery estimate.</p></div>
-      <form id="bookingForm" class="booking-form">
-        <label>Pickup address<input id="pickup" required placeholder="Where should we collect the parcel?"></label>
-        <label>Delivery address<input id="destination" required placeholder="Where are we taking it?"></label>
-        <label>Package type<select id="packageType"><option>Document</option><option>Small parcel</option><option>Medium parcel</option><option>Food / groceries</option></select></label>
-        <label>Phone number<input id="phone" required type="tel" placeholder="Your contact number"></label>
-        <button class="button" type="submit">Get delivery estimate →</button>
-      </form>
-      <div id="estimate" class="estimate" aria-live="polite"></div>
-      <p class="small-note">Demo estimate only. This website is not yet connected to live riders, maps, or payment processing.</p>
-    </section>
+</div>
 
-    <section class="features section" id="how">
-      <div class="section-heading"><p class="eyebrow">THE GO DELIVER WAY</p><h2>Delivery without the stress</h2></div>
-      <div class="feature-grid">
-        <article><div class="feature-icon">01</div><h3>Book in minutes</h3><p>Share pickup and drop-off details in a simple booking form.</p></article>
-        <article><div class="feature-icon">02</div><h3>Get connected</h3><p>Our future platform will match requests with available delivery partners.</p></article>
-        <article><div class="feature-icon">03</div><h3>Send with confidence</h3><p>Clear delivery details and confirmation help keep every order organized.</p></article>
-      </div>
-    </section>
+<div id="adminDashboard">
 
-    <section class="join section" id="riders">
-      <div><p class="eyebrow">RIDE WITH US</p><h2>Earn on the move.</h2><p>Are you a delivery rider? Join our growing partner network as we launch in more locations.</p></div>
-      <a class="button button-light" href="mailto:hello@godeliver.example?subject=Rider%20partnership">Become a rider →</a>
-    </section>
+<button class="button" id="refreshOrders" type="button">
+Refresh Orders
+</button>
 
-    <section class="business section" id="business">
-      <p class="eyebrow">FOR BUSINESSES</p><h2>Deliver more. Grow faster.</h2><p>From online sellers to local shops, GO DELIVER aims to help businesses get orders to customers efficiently.</p>
-      <a class="text-link" href="mailto:hello@godeliver.example?subject=Business%20partnership">Talk to us about business delivery →</a>
-    </section>
-  </main>
+<button class="button" id="adminLogout" type="button">
+Logout
+</button>
 
-  <footer><a class="logo" href="#">GO<span>DELIVER</span></a><p>Your Delivery. Our Priority.</p><small>© 2026 GO DELIVER. Project preview.</small></footer>
-  <script
- src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<div id="ordersList"></div>
+
+</div>
+
+</section>
+
+</main>
+
+<footer>
+<a class="logo" href="#">GO<span>DELIVER</span></a>
+<p>Your Delivery. Our Priority.</p>
+<small>© 2026 GO DELIVER.</small>
+</footer>
+
+<!-- Load Supabase FIRST -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<!-- Load your application script SECOND -->
 <script src="script.js"></script>
+
 </body>
 </html>
