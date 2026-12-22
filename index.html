@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GO DELIVER | Your Delivery. Our Priority.</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="logo" href="#">GO<span>DELIVER</span></a>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="#riders">Become a rider</a>
+      <a href="#business">Business</a>
+    </nav>
+    <a class="header-cta" href="#booking">Book a delivery</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">FAST • SIMPLE • RELIABLE</p>
+        <h1>Your delivery.<br><span>Our priority.</span></h1>
+        <p>Move packages across town with trusted delivery partners. Book a rider in minutes.</p>
+        <a class="button" href="#booking">Book a delivery <span>→</span></a>
+        <p class="small-note">Serving our launch locations in Nigeria. More cities coming soon.</p>
+      </div>
+      <div class="hero-card">
+        <div class="card-top"><span class="status-dot"></span> Delivery made easy</div>
+        <div class="route">
+          <div class="route-point"><span class="pin pickup"></span><div><small>PICKUP</small><strong>Your location</strong></div></div>
+          <div class="route-line"></div>
+          <div class="route-point"><span class="pin drop"></span><div><small>DROP-OFF</small><strong>Destination</strong></div></div>
+        </div>
+        <div class="delivery-summary"><span>Estimated delivery</span><strong>Quick & convenient</strong></div>
+        <div class="green-strip">Your parcel is in good hands.</div>
+      </div>
+    </section>
+
+    <section class="booking section" id="booking">
+      <div class="section-heading"><p class="eyebrow">GET MOVING</p><h2>Book your delivery</h2><p>Enter your trip details to request a delivery estimate.</p></div>
+      <form id="bookingForm" class="booking-form">
+        <label>Pickup address<input id="pickup" required placeholder="Where should we collect the parcel?"></label>
+        <label>Delivery address<input id="destination" required placeholder="Where are we taking it?"></label>
+        <label>Package type<select id="packageType"><option>Document</option><option>Small parcel</option><option>Medium parcel</option><option>Food / groceries</option></select></label>
+        <label>Phone number<input id="phone" required type="tel" placeholder="Your contact number"></label>
+        <button class="button" type="submit">Get delivery estimate →</button>
+      </form>
+      <div id="estimate" class="estimate" aria-live="polite"></div>
+      <p class="small-note">Demo estimate only. This website is not yet connected to live riders, maps, or payment processing.</p>
+    </section>
+
+    <section class="features section" id="how">
+      <div class="section-heading"><p class="eyebrow">THE GO DELIVER WAY</p><h2>Delivery without the stress</h2></div>
+      <div class="feature-grid">
+        <article><div class="feature-icon">01</div><h3>Book in minutes</h3><p>Share pickup and drop-off details in a simple booking form.</p></article>
+        <article><div class="feature-icon">02</div><h3>Get connected</h3><p>Our future platform will match requests with available delivery partners.</p></article>
+        <article><div class="feature-icon">03</div><h3>Send with confidence</h3><p>Clear delivery details and confirmation help keep every order organized.</p></article>
+      </div>
+    </section>
+
+    <section class="join section" id="riders">
+      <div><p class="eyebrow">RIDE WITH US</p><h2>Earn on the move.</h2><p>Are you a delivery rider? Join our growing partner network as we launch in more locations.</p></div>
+      <a class="button button-light" href="mailto:hello@godeliver.example?subject=Rider%20partnership">Become a rider →</a>
+    </section>
+
+    <section class="business section" id="business">
+      <p class="eyebrow">FOR BUSINESSES</p><h2>Deliver more. Grow faster.</h2><p>From online sellers to local shops, GO DELIVER aims to help businesses get orders to customers efficiently.</p>
+      <a class="text-link" href="mailto:hello@godeliver.example?subject=Business%20partnership">Talk to us about business delivery →</a>
+    </section>
+  </main>
+
+  <footer><a class="logo" href="#">GO<span>DELIVER</span></a><p>Your Delivery. Our Priority.</p><small>© 2026 GO DELIVER. Project preview.</small></footer>
+  <script src="script.js"></script>
+</body>
+</html>
