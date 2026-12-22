@@ -459,6 +459,112 @@ document.getElementById("adminLogout")
       return;
     }
 
+/* =====================================
+   GO DELIVER RIDER ASSIGNMENT
+===================================== */
+
+async function addRiderAssignment() {
+  const bookingList = document.getElementById("bookingList");
+
+  if (!bookingList || document.getElementById("assignmentReady")) return;
+
+  const marker = document.createElement("div");
+  marker.id = "assignmentReady";
+  marker.style.display = "none";
+  bookingList.appendChild(marker);
+
+  const { data: riders, error } = await db
+    .from("delivery_riders")
+    .select("id, full_name, phone, status")
+    .order("full_name");
+
+  if (error) {
+    console.error("Could not load riders:", error);
+    return;
+  }
+
+  const orders = document.querySelectorAll("#bookingList article");
+
+  orders.forEach(async (article, index) => {
+    const orderId = article.querySelector(".updateStatus")?.dataset.id;
+
+    if (!orderId || article.querySelector(".assignRiderBtn")) return;
+
+    const assignedRider = document.createElement("div");
+
+    assignedRider.innerHTML = `
+      <label>Assign rider
+        <select class="assignRiderSelect">
+          <option value="">Select rider</option>
+          ${(riders || []).map(rider => `
+            <option value="${safe(rider.id)}">
+              ${safe(rider.full_name)} (${safe(rider.status)})
+            </option>
+          `).join("")}
+        </select>
+      </label>
+      <button type="button" class="button assignRiderBtn">
+        Assign Rider
+      </button>
+      <div class="assignmentMessage"></div>
+    `;
+
+    article.appendChild(assignedRider);
+
+    assignedRider.querySelector(".assignRiderBtn").addEventListener("click", async function() {
+      const riderId = assignedRider.querySelector(".assignRiderSelect").value;
+      const message = assignedRider.querySelector(".assignmentMessage");
+
+      if (!riderId) {
+        message.textContent = "Please select a rider.";
+        return;
+      }
+
+      const rider = riders.find(item => item.id === riderId);
+
+      if (!rider) {
+        message.textContent = "Rider not found.";
+        return;
+      }
+
+      message.textContent = "Assigning rider...";
+
+      const { error } = await db
+        .from("delivery_bookings")
+        .update({
+          assigned_rider_id: rider.id,
+          assigned_rider_name: rider.full_name,
+          assigned_rider_phone: rider.phone,
+          status: "Confirmed"
+        })
+        .eq("id", orderId);
+
+      if (error) {
+        message.textContent = "Assignment failed: " + error.message;
+        return;
+      }
+
+      await db
+        .from("delivery_riders")
+        .update({ status: "Busy" })
+        .eq("id", rider.id);
+
+      message.textContent = "Rider assigned successfully!";
+      await loadBookings();
+      await loadRiders();
+    });
+  });
+}
+
+// Automatically add assignment controls after bookings load
+const originalLoadBookings = loadBookings;
+
+loadBookings = async function() {
+  await originalLoadBookings();
+  await addRiderAssignment();
+};
+
+
     adminDashboard.style.display = "none";
     adminMessage.textContent = "You have logged out.";
   });
@@ -471,3 +577,4 @@ document.getElementById("adminLogout")
     await adminLogin();
   }
 })();
+
