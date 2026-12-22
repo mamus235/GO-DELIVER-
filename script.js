@@ -1,14 +1,40 @@
  
-document.addEventListener("DOMContentLoaded", function () {
-  const SUPABASE_URL = "https://rtpdfjtxvhkubnqujtrz.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_4hrMWJo8wnDVr60Us8xpJQ_ks5HR0tP";
+// =====================================
+// GO DELIVER - MAIN APPLICATION SCRIPT
+// =====================================
 
-  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const SUPABASE_URL = "https://rtpdfjtxvhkubnqujtrz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_4hrMWJo8wnDVr60Us8xpJQ_ks5HR0tP";
 
-  const bookingForm = document.getElementById("bookingForm");
-  const estimate = document.getElementById("estimate");
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-  bookingForm.addEventListener("submit", async function (event) {
+const bookingForm = document.getElementById("bookingForm");
+const estimate = document.getElementById("estimate");
+
+// Safe display of database values
+function safe(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
+// Generate a customer booking reference
+function generateReference() {
+  const date = new Date().toISOString().slice(2, 10).replace(/-/g, "");
+  const random = Math.random().toString(36).substring(2, 6).toUpperCase();
+  return `GD-${date}-${random}`;
+}
+
+// =====================================
+// CUSTOMER BOOKING
+// =====================================
+
+if (bookingForm && estimate) {
+  bookingForm.addEventListener("submit", async function(event) {
     event.preventDefault();
 
     const pickup = document.getElementById("pickup").value.trim();
@@ -22,69 +48,165 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     let price = 2000;
+
     if (packageType === "Small parcel") price = 2500;
     if (packageType === "Medium parcel") price = 3500;
     if (packageType === "Food / groceries") price = 3000;
 
-    estimate.textContent = "Submitting booking...";
+    const bookingReference = generateReference();
 
-     
-const bookingReference =
-  "GD-" +
-  new Date().toISOString().slice(2, 10).replace(/-/g, "") +
-  "-" +
-  Math.random().toString(36).substring(2, 6).toUpperCase();
+    estimate.textContent = "Submitting your booking...";
 
-const { error } = await db.from("delivery_bookings").insert({
-  booking_reference: bookingReference,
-  pickup_address: pickup,
-  destination_address: destination,
-  package_type: packageType,
-  customer_phone: phone,
-  estimated_price: price,
-  status: "Pending"
-});
-
-if (error) {
-  estimate.textContent = "Booking failed: " + error.message;
-  return;
-}
-
-estimate.textContent =
-  "Booking successful! Your reference is " +
-  bookingReference +
-  ". Save it to track your delivery.";
-
-bookingForm.reset();
-</escape>
-insert({
-      pickup_address: pickup,
-      destination_address: destination,
-      package_type: packageType,
-      customer_phone: phone,
-      estimated_price: price,
-      status: "Pending"
-    });
+    const { error } = await db
+      .from("delivery_bookings")
+      .insert([{
+        booking_reference: bookingReference,
+        pickup_address: pickup,
+        destination_address: destination,
+        package_type: packageType,
+        customer_phone: phone,
+        estimated_price: price,
+        status: "Pending"
+      }]);
 
     if (error) {
+      console.error(error);
       estimate.textContent = "Booking failed: " + error.message;
       return;
     }
 
-    estimate.textContent =
-      "Booking received! Estimated fee: ₦" +
-      price.toLocaleString("en-NG") +
-      ". Status: Pending confirmation.";
+    estimate.innerHTML =
+      `<strong>Booking successful!</strong><br>
+      Your booking reference is:
+      <strong>${safe(bookingReference)}</strong><br>
+      Estimated price: ₦${price.toLocaleString()}<br>
+      Save your reference to track your delivery.`;
 
     bookingForm.reset();
   });
+}
 
-  const adminLogin = document.getElementById("adminLogin");
-  const adminDashboard = document.getElementById("adminDashboard");
-  const adminMessage = document.getElementById("adminMessage");
-  const ordersList = document.getElementById("ordersList");
+// =====================================
+// ADD TRACKING AND ADMIN SECTIONS
+// =====================================
 
-  document.getElementById("adminLoginBtn").onclick = async function () {
+const featuresSection = document.querySelector(".features");
+
+if (featuresSection && !document.getElementById("trackingSection")) {
+  featuresSection.insertAdjacentHTML("beforebegin", `
+    <section class="section" id="trackingSection">
+      <div class="section-heading">
+        <p class="eyebrow">ORDER UPDATES</p>
+        <h2>Track your delivery</h2>
+        <p>Enter your booking reference and phone number.</p>
+      </div>
+
+      <form id="trackingForm" class="booking-form">
+        <label>Booking reference
+          <input id="trackReference" required placeholder="GD-YYMMDD-XXXX">
+        </label>
+        <label>Phone number
+          <input id="trackPhone" type="tel" required placeholder="Your booking phone number">
+        </label>
+        <button class="button" type="submit">Track delivery →</button>
+      </form>
+      <div id="trackResult" class="estimate" aria-live="polite"></div>
+    </section>
+
+    <section class="section" id="adminSection">
+      <div class="section-heading">
+        <p class="eyebrow">GO DELIVER MANAGEMENT</p>
+        <h2>Admin dashboard</h2>
+        <p>Authorized administrators only.</p>
+      </div>
+
+      <form id="adminLoginForm" class="booking-form">
+        <label>Admin email
+          <input id="adminEmail" type="email" required placeholder="Admin email">
+        </label>
+        <label>Password
+          <input id="adminPassword" type="password" required placeholder="Admin password">
+        </label>
+        <button class="button" type="submit">Admin login →</button>
+      </form>
+
+      <div id="adminMessage" class="estimate" aria-live="polite"></div>
+      <div id="adminDashboard" style="display:none">
+        <button id="adminLogout" class="button" type="button">Log out</button>
+        <h3>Delivery bookings</h3>
+        <button id="refreshBookings" class="button" type="button">Refresh bookings</button>
+        <div id="bookingList"></div>
+      </div>
+    </section>
+  `);
+}
+
+// =====================================
+// CUSTOMER ORDER TRACKING
+// =====================================
+
+const trackingForm = document.getElementById("trackingForm");
+
+if (trackingForm) {
+  trackingForm.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const reference = document.getElementById("trackReference").value.trim().toUpperCase();
+    const phone = document.getElementById("trackPhone").value.trim();
+    const result = document.getElementById("trackResult");
+
+    result.textContent = "Searching for your delivery...";
+
+    const { data, error } = await db.rpc("track_delivery", {
+      p_order_reference: reference,
+      p_customer_phone: phone
+    });
+
+    if (error) {
+      console.error(error);
+      result.textContent = "Tracking failed. Please try again.";
+      return;
+    }
+
+    if (!data || data.length === 0) {
+      result.textContent = "No matching booking found. Check your reference and phone number.";
+      return;
+    }
+
+    const order = data[0];
+
+    result.innerHTML = `
+      <h3>Delivery information</h3>
+      <p><strong>Reference:</strong> ${safe(order.booking_reference)}</p>
+      <p><strong>Pickup:</strong> ${safe(order.pickup_address)}</p>
+      <p><strong>Destination:</strong> ${safe(order.destination_address)}</p>
+      <p><strong>Package:</strong> ${safe(order.package_type)}</p>
+      <p><strong>Estimated price:</strong> ₦${Number(order.estimated_price).toLocaleString()}</p>
+      <p><strong>Status:</strong> ${safe(order.delivery_status)}</p>
+      <p><strong>Booking date:</strong> ${safe(new Date(order.booking_date).toLocaleString())}</p>
+    `;
+  });
+}
+
+// =====================================
+// ADMIN LOGIN
+// =====================================
+
+const adminLoginForm = document.getElementById("adminLoginForm");
+const adminMessage = document.getElementById("adminMessage");
+const adminDashboard = document.getElementById("adminDashboard");
+const bookingList = document.getElementById("bookingList");
+
+async function showAdminDashboard() {
+  adminDashboard.style.display = "block";
+  adminMessage.textContent = "Admin logged in successfully.";
+  await loadBookings();
+}
+
+if (adminLoginForm) {
+  adminLoginForm.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
     const email = document.getElementById("adminEmail").value.trim();
     const password = document.getElementById("adminPassword").value;
 
@@ -96,137 +218,111 @@ insert({
     });
 
     if (error) {
+      console.error(error);
       adminMessage.textContent = "Login failed: " + error.message;
       return;
     }
 
-    adminMessage.textContent = "Login successful.";
-    adminLogin.style.display = "none";
-    adminDashboard.style.display = "block";
+    adminLoginForm.reset();
+    await showAdminDashboard();
+  });
+}
 
-    await loadOrders();
-  };
+// =====================================
+// LOAD BOOKINGS FOR ADMIN
+// =====================================
 
-  async function loadOrders() {
-    ordersList.textContent = "Loading orders...";
+async function loadBookings() {
+  bookingList.textContent = "Loading bookings...";
 
-    const { data, error } = await db
-      .from("delivery_bookings")
-      .select("*")
-      .order("created_at", { ascending: false });
+  const { data, error } = await db
+    .from("delivery_bookings")
+    .select("*")
+    .order("created_at", { ascending: false });
 
-    if (error) {
-      ordersList.textContent = "Could not load bookings: " + error.message;
-      return;
-    }
-
-    ordersList.innerHTML = "";
-
-    if (!data.length) {
-      ordersList.textContent = "No bookings found.";
-      return;
-    }
-
-    data.forEach(order => {
-      const card = document.createElement("article");
-      card.className = "admin-order";
-
-      const title = document.createElement("h3");
-      title.textContent = "Delivery " + order.id.slice(0, 8);
-
-      const details = document.createElement("p");
-      details.textContent =
-        "Pickup: " + order.pickup_address +
-        " | Destination: " + order.destination_address +
-        " | Phone: " + order.customer_phone +
-        " | Package: " + order.package_type +
-        " | Fee: ₦" + order.estimated_price;
-
-      const status = document.createElement("p");
-      status.textContent = "Current status: " + order.status;
-
-      const select = document.createElement("select");
-
-      ["Pending", "Accepted", "Picked Up", "Delivered", "Cancelled"]
-        .forEach(value => {
-          const option = document.createElement("option");
-          option.value = value;
-          option.textContent = value;
-
-          if (value === order.status) {
-            option.selected = true;
-          }
-
-          select.appendChild(option);
-        });
-
-      const updateButton = document.createElement("button");
-      updateButton.className = "button";
-      updateButton.textContent = "Update Status";
-
-      updateButton.onclick = async function () {
-        const { error } = await db
-          .from("delivery_bookings")
-          .update({ status: select.value })
-          .eq("id", order.id);
-
-        if (error) {
-          alert("Update failed: " + error.message);
-          return;
-        }
-
-        alert("Order status updated!");
-        await loadOrders();
-      };
-
-      card.append(title, details, status, select, updateButton);
-      ordersList.appendChild(card);
-    });
+  if (error) {
+    console.error(error);
+    bookingList.textContent = "Could not load bookings: " + error.message;
+    return;
   }
 
-  document.getElementById("refreshOrders").onclick = loadOrders;
+  if (!data || data.length === 0) {
+    bookingList.textContent = "No bookings yet.";
+    return;
+  }
 
-  document.getElementById("adminLogout").onclick = async function () {
-    await db.auth.signOut();
-    adminDashboard.style.display = "none";
-    adminLogin.style.display = "block";
-    ordersList.innerHTML = "";
-  };
+  bookingList.innerHTML = data.map(order => `
+    <article style="border:1px solid #ddd;padding:15px;margin:12px 0;border-radius:10px">
+      <h3>${safe(order.booking_reference || order.id)}</h3>
+      <p><strong>Pickup:</strong> ${safe(order.pickup_address)}</p>
+      <p><strong>Destination:</strong> ${safe(order.destination_address)}</p>
+      <p><strong>Package:</strong> ${safe(order.package_type)}</p>
+      <p><strong>Phone:</strong> ${safe(order.customer_phone)}</p>
+      <p><strong>Price:</strong> ₦${Number(order.estimated_price).toLocaleString()}</p>
+      <label>Delivery status
+        <select class="statusSelect" data-id="${safe(order.id)}">
+          ${["Pending", "Confirmed", "Picked Up", "In Transit", "Delivered", "Cancelled"].map(status =>
+            `<option value="${status}" ${order.status === status ? "selected" : ""}>${status}</option>`
+          ).join("")}
+        </select>
+      </label>
+      <button class="button updateStatus" data-id="${safe(order.id)}" type="button">
+        Update status
+      </button>
+    </article>
+  `).join("");
+
+  document.querySelectorAll(".updateStatus").forEach(button => {
+    button.addEventListener("click", async function() {
+      const id = button.dataset.id;
+      const select = document.querySelector(
+        `.statusSelect[data-id="${CSS.escape(id)}"]`
+      );
+
+      button.disabled = true;
+      button.textContent = "Updating...";
+
+      const { error } = await db
+        .from("delivery_bookings")
+        .update({ status: select.value })
+        .eq("id", id);
+
+      if (error) {
+        alert("Update failed: " + error.message);
+      } else {
+        alert("Delivery status updated.");
+        await loadBookings();
+      }
+
+      button.disabled = false;
+      button.textContent = "Update status";
+    });
+  });
+}
+
+// =====================================
+// ADMIN LOGOUT AND REFRESH
+// =====================================
+
+document.getElementById("adminLogout")?.addEventListener("click", async function() {
+  const { error } = await db.auth.signOut();
+
+  if (error) {
+    adminMessage.textContent = error.message;
+    return;
+  }
+
+  adminDashboard.style.display = "none";
+  adminMessage.textContent = "You have logged out.";
 });
 
-  document.getElementById("trackBtn").onclick = async function () {
-    const orderId = document.getElementById("trackOrderId").value.trim();
-    const phone = document.getElementById("trackPhone").value.trim();
-    const result = document.getElementById("trackResult");
+document.getElementById("refreshBookings")?.addEventListener("click", loadBookings);
 
-    if (!orderId || !phone) {
-      result.textContent = "Please enter your order ID and phone number.";
-      return;
-    }
+// Restore an existing admin session
+(async function checkAdminSession() {
+  const { data } = await db.auth.getSession();
 
-    result.textContent = "Checking your delivery...";
-
-    const { data, error } = await db.rpc("track_delivery", {
-      p_order_id: orderId,
-      p_customer_phone: phone
-    });
-
-    if (error) {
-      result.textContent = "Tracking error: " + error.message;
-      return;
-    }
-
-    if (!data || data.length === 0) {
-      result.textContent = "Order not found. Check your order ID and phone number.";
-      return;
-    }
-
-    const order = data[0];
-
-    result.textContent =
-      "Order status: " + order.delivery_status +
-      " | Pickup: " + order.pickup_address +
-      " | Destination: " + order.destination_address +
-      " | Package: " + order.package_type +
-      " | Estimated fee: ₦" + order.estimated_price;
-  };
+  if (data.session && adminDashboard) {
+    await showAdminDashboard();
+  }
+})();
